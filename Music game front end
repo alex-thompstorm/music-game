@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Music Ball Knowledge Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --neon-green: #00ff87;
+    --neon-pink: #ff2d7a;
+    --neon-yellow: #ffe500;
+    --neon-blue: #00cfff;
+    --dark: #0a0a0f;
+    --dark2: #111118;
+    --dark3: #1a1a26;
+    --gray: #2a2a3a;
+    --text: #e8e8f0;
+    --text-dim: #888899;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    overflow-x: hidden;
+  }
+
+  /* SCANLINE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* CRT VIGNETTE */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.7) 100%);
+    pointer-events: none;
+    z-index: 9998;
+  }
+
+  /* SCREENS */
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* ======================== HOME SCREEN ======================== */
+  #home {
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 2rem;
+    gap: 0;
+  }
+
+  .grid-bg {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,135,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,135,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+  }
+
+  .ball-container {
+    position: relative;
+    width: 200px;
+    height: 200px;
+    margin-bottom: 2rem;
+  }
+
+  .ball {
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%,
+      #ffffff22 0%,
+      #00ff8711 30%,
+      #00cfff08 60%,
+      transparent 80%),
+      radial-gradient(circle at center, #0d1f1a, #0a0a0f);
+    border: 2px solid var(--neon-green);
+    box-shadow:
+      0 0 30px rgba(0,255,135,0.4),
+      0 0 80px rgba(0,255,135,0.15),
+      inset 0 0 40px rgba(0,255,135,0.1);
+    animation: pulse-ball 3s ease-in-out infinite, float 4s ease-in-out infinite;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .ball::before {
+    content: '';
+    position: absolute;
+    top: 15%;
+    left: 20%;
+    width: 35%;
+    height: 20%;
+    background: rgba(255,255,255,0.12);
+    border-radius: 50%;
+    transform: rotate(-30deg);
+    filter: blur(4px);
+  }
+
+  .ball-note {
+    position: absolute;
+    font-size: 3.5rem;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    filter: drop-shadow(0 0 12px var(--neon-green));
+    animation: spin-note 8s linear infinite;
+  }
+
+  .orbit-ring {
+    position: absolute;
+    inset: -20px;
+    border-radius: 50%;
+    border: 1px dashed rgba(0,255,135,0.2);
+    animation: orbit 6s linear infinite;
+  }
+
+  .orbit-dot {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--neon-pink);
+    box-shadow: 0 0 15px var(--neon-pink);
+    top: 50%;
+    right: -5px;
+    transform: translateY(-50%);
+  }
+
+  @keyframes pulse-ball {
+    0%, 100% { box-shadow: 0 0 30px rgba(0,255,135,0.4), 0 0 80px rgba(0,255,135,0.15), inset 0 0 40px rgba(0,255,135,0.1); }
+    50% { box-shadow: 0 0 50px rgba(0,255,135,0.6), 0 0 120px rgba(0,255,135,0.25), inset 0 0 60px rgba(0,255,135,0.15); }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-14px); }
+  }
+
+  @keyframes spin-note {
+    from { transform: translate(-50%, -50%) rotate(0deg); }
+    to { transform: translate(-50%, -50%) rotate(360deg); }
+  }
+
+  @keyframes orbit {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .home-logo {
+    text-align: center;
+    margin-bottom: 2.5rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .logo-main {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3.5rem, 10vw, 6.5rem);
+    letter-spacing: 0.06em;
+    line-height: 0.9;
+    color: #fff;
+    text-shadow:
+      0 0 20px rgba(0,255,135,0.6),
+      0 0 60px rgba(0,255,135,0.25),
+      3px 3px 0 rgba(255,45,122,0.4);
+  }
+
+  .logo-main span { color: var(--neon-green); }
+
+  .logo-sub {
+    font-size: 0.75rem;
+    letter-spacing: 0.4em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-top: 0.5rem;
+  }
+
+  .home-stats {
+    display: flex;
+    gap: 2rem;
+    margin-bottom: 2.5rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .stat-box {
+    background: var(--dark3);
+    border: 1px solid var(--gray);
+    padding: 1.25rem 2rem;
+    text-align: center;
+    position: relative;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  }
+
+  .stat-box::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--neon-green);
+  }
+
+  .stat-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.3em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 0.4rem;
+  }
+
+  .stat-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.5rem;
+    color: var(--neon-green);
+    text-shadow: 0 0 20px rgba(0,255,135,0.5);
+    letter-spacing: 0.05em;
+    line-height: 1;
+  }
+
+  .btn-start {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 0.15em;
+    color: var(--dark);
+    background: var(--neon-green);
+    border: none;
+    padding: 1rem 4rem;
+    cursor: pointer;
+    position: relative;
+    z-index: 1;
+    clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
+    transition: all 0.15s;
+    box-shadow: 0 0 30px rgba(0,255,135,0.4);
+  }
+
+  .btn-start:hover {
+    background: #fff;
+    box-shadow: 0 0 60px rgba(0,255,135,0.8);
+    transform: scale(1.04);
+  }
+
+  .btn-start:active { transform: scale(0.97); }
+
+  .home-hint {
+    margin-top: 1.5rem;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    position: relative;
+    z-index: 1;
+  }
+
+  .blinking { animation: blink 1.2s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ======================== GAME SCREEN ======================== */
+  #game {
+    padding: 1.5rem 2rem;
+    max-width: 900px;
+    margin: 0 auto;
+    width: 100%;
+    gap: 1.25rem;
+    position: relative;
+  }
+
+  .game-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .game-logo-small {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+  }
+
+  .game-logo-small span { color: var(--neon-green); }
+
+  .header-stats {
+    display: flex;
+    gap: 1.5rem;
+    align-items: center;
+  }
+
+  .mini-stat { text-align: right; }
+  .mini-stat .label { font-size: 0.55rem; letter-spacing: 0.3em; color: var(--text-dim); text-transform: uppercase; }
+  .mini-stat .val { font-family: 'Bebas Neue', sans-serif; font-size: 1.6rem; letter-spacing: 0.05em; color: var(--neon-yellow); text-shadow: 0 0 15px rgba(255,229,0,0.4); }
+  .mini-stat .val.green { color: var(--neon-green); text-shadow: 0 0 15px rgba(0,255,135,0.4); }
+
+  /* ROUND INFO */
+  .round-bar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .round-tag {
+    font-size: 0.6rem;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--neon-pink);
+    border: 1px solid var(--neon-pink);
+    padding: 0.3rem 0.7rem;
+    flex-shrink: 0;
+  }
+
+  .progress-track {
+    flex: 1;
+    height: 4px;
+    background: var(--dark3);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--neon-pink);
+    box-shadow: 0 0 10px var(--neon-pink);
+    transition: width 0.3s ease;
+  }
+
+  .round-fraction {
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    flex-shrink: 0;
+    letter-spacing: 0.1em;
+  }
+
+  /* MUSIC PLAYER */
+  .player-section {
+    background: var(--dark2);
+    border: 1px solid var(--gray);
+    padding: 2rem;
+    position: relative;
+  }
+
+  .player-section::before {
+    content: 'NOW PLAYING';
+    position: absolute;
+    top: -0.5rem;
+    left: 1.5rem;
+    background: var(--dark2);
+    padding: 0 0.5rem;
+    font-size: 0.55rem;
+    letter-spacing: 0.4em;
+    color: var(--text-dim);
+  }
+
+  .player-inner {
+    display: flex;
+    gap: 2rem;
+    align-items: center;
+  }
+
+  .vinyl {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: repeating-radial-gradient(circle,
+      #1a1a26 0px, #1a1a26 2px,
+      #111118 2px, #111118 4px);
+    border: 3px solid var(--gray);
+    position: relative;
+    flex-shrink: 0;
+    animation: spin-vinyl 3s linear infinite;
+    animation-play-state: paused;
+  }
+
+  .vinyl.playing { animation-play-state: running; }
+
+  .vinyl::after {
+    content: '';
+    position: absolute;
+    inset: 35%;
+    border-radius: 50%;
+    background: var(--dark3);
+    border: 2px solid var(--gray);
+  }
+
+  @keyframes spin-vinyl {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .waveform-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .waveform {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 60px;
+  }
+
+  .waveform-bar {
+    flex: 1;
+    background: var(--neon-green);
+    border-radius: 2px;
+    opacity: 0.4;
+    transition: height 0.1s ease;
+    min-height: 4px;
+  }
+
+  .waveform-bar.active { opacity: 1; box-shadow: 0 0 8px var(--neon-green); }
+
+  .time-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .time-elapsed {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+  }
+
+  .time-bar-wrap {
+    flex: 1;
+    height: 3px;
+    background: var(--dark3);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .time-bar-fill {
+    height: 100%;
+    background: var(--neon-blue);
+    transition: width 1s linear;
+  }
+
+  .time-total {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+  }
+
+  .player-controls { display: flex; gap: 0.75rem; justify-content: center; }
+
+  .ctrl-btn {
+    background: var(--dark3);
+    border: 1px solid var(--gray);
+    color: var(--text);
+    padding: 0.6rem 1.2rem;
+    cursor: pointer;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    transition: all 0.15s;
+  }
+
+  .ctrl-btn:hover { border-color: var(--neon-green); color: var(--neon-green); }
+  .ctrl-btn.active-ctrl { border-color: var(--neon-green); color: var(--neon-green); background: rgba(0,255,135,0.08); }
+
+  /* TIMER BOMB */
+  .timer-section {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .timer-label { font-size: 0.55rem; letter-spacing: 0.35em; text-transform: uppercase; color: var(--text-dim); }
+
+  .timer-countdown {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3rem;
+    letter-spacing: 0.05em;
+    color: var(--neon-yellow);
+    text-shadow: 0 0 20px rgba(255,229,0,0.5);
+    min-width: 3ch;
+    transition: color 0.3s, text-shadow 0.3s;
+  }
+
+  .timer-countdown.danger {
+    color: var(--neon-pink);
+    text-shadow: 0 0 20px rgba(255,45,122,0.6);
+    animation: shake 0.3s ease-in-out infinite;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    75% { transform: translateX(3px); }
+  }
+
+  .timer-track {
+    flex: 1;
+    height: 8px;
+    background: var(--dark3);
+    border-radius: 0;
+    overflow: hidden;
+  }
+
+  .timer-fill {
+    height: 100%;
+    background: var(--neon-yellow);
+    transition: width 1s linear, background 0.3s;
+  }
+
+  .timer-fill.danger { background: var(--neon-pink); box-shadow: 0 0 10px var(--neon-pink); }
+
+  /* POINT MULTIPLIER */
+  .multiplier-badge {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 0.1em;
+    padding: 0.4rem 0.8rem;
+    background: rgba(255,229,0,0.1);
+    border: 1px solid var(--neon-yellow);
+    color: var(--neon-yellow);
+    text-shadow: 0 0 10px rgba(255,229,0,0.4);
+    white-space: nowrap;
+  }
+
+  /* ANSWER SECTION */
+  .answer-section { display: flex; flex-direction: column; gap: 0.75rem; }
+
+  .answer-label { font-size: 0.6rem; letter-spacing: 0.35em; text-transform: uppercase; color: var(--text-dim); }
+
+  .answer-input-row { display: flex; gap: 0.75rem; }
+
+  .answer-input {
+    flex: 1;
+    background: var(--dark2);
+    border: 1px solid var(--gray);
+    border-bottom: 2px solid var(--neon-green);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 1rem;
+    padding: 0.85rem 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+    letter-spacing: 0.05em;
+  }
+
+  .answer-input:focus { border-color: var(--neon-green); background: rgba(0,255,135,0.03); }
+  .answer-input::placeholder { color: var(--text-dim); }
+
+  .btn-submit {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem;
+    letter-spacing: 0.15em;
+    color: var(--dark);
+    background: var(--neon-green);
+    border: none;
+    padding: 0 2rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-submit:hover { background: #fff; box-shadow: 0 0 30px rgba(0,255,135,0.6); }
+  .btn-submit:active { transform: scale(0.97); }
+
+  .skip-row { display: flex; justify-content: space-between; align-items: center; }
+
+  .btn-skip {
+    background: none;
+    border: 1px solid var(--gray);
+    color: var(--text-dim);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    padding: 0.4rem 1rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-transform: uppercase;
+  }
+
+  .btn-skip:hover { border-color: var(--neon-pink); color: var(--neon-pink); }
+
+  .hint-text {
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 0.05em;
+  }
+
+  /* FEEDBACK OVERLAY */
+  .feedback-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10,10,15,0.92);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .feedback-overlay.show { display: flex; }
+
+  .feedback-icon {
+    font-size: 5rem;
+    animation: pop-in 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  @keyframes pop-in {
+    from { transform: scale(0); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .feedback-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 4rem;
+    letter-spacing: 0.1em;
+    text-align: center;
+  }
+
+  .feedback-title.correct { color: var(--neon-green); text-shadow: 0 0 40px rgba(0,255,135,0.6); }
+  .feedback-title.wrong { color: var(--neon-pink); text-shadow: 0 0 40px rgba(255,45,122,0.6); }
+
+  .feedback-song {
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .feedback-song strong { color: var(--text); display: block; font-size: 1.2rem; margin-top: 0.4rem; letter-spacing: 0.05em; }
+
+  .feedback-points {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3rem;
+    letter-spacing: 0.1em;
+    color: var(--neon-yellow);
+    text-shadow: 0 0 20px rgba(255,229,0,0.5);
+  }
+
+  .btn-next {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    letter-spacing: 0.2em;
+    color: var(--dark);
+    background: var(--neon-green);
+    border: none;
+    padding: 0.9rem 3rem;
+    cursor: pointer;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+    transition: all 0.15s;
+  }
+
+  .btn-next:hover { background: #fff; box-shadow: 0 0 40px rgba(0,255,135,0.6); }
+
+  /* RESULTS SCREEN */
+  #results {
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    gap: 2rem;
+    text-align: center;
+  }
+
+  .results-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.5rem, 8vw, 5rem);
+    letter-spacing: 0.08em;
+    color: #fff;
+    text-shadow: 0 0 30px rgba(0,255,135,0.4);
+  }
+
+  .results-score {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(4rem, 12vw, 8rem);
+    letter-spacing: 0.05em;
+    color: var(--neon-green);
+    text-shadow: 0 0 60px rgba(0,255,135,0.5);
+    line-height: 1;
+  }
+
+  .results-breakdown {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    width: 100%;
+    max-width: 600px;
+  }
+
+  .breakdown-box {
+    background: var(--dark2);
+    border: 1px solid var(--gray);
+    padding: 1.2rem 1rem;
+    position: relative;
+  }
+
+  .breakdown-box .label { font-size: 0.55rem; letter-spacing: 0.3em; color: var(--text-dim); text-transform: uppercase; margin-bottom: 0.4rem; }
+  .breakdown-box .val { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; letter-spacing: 0.05em; color: var(--neon-yellow); }
+
+  .results-rank {
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .rank-badge {
+    display: inline-block;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: 0.1em;
+    color: var(--neon-yellow);
+    border: 2px solid var(--neon-yellow);
+    padding: 0.3rem 1.2rem;
+    text-shadow: 0 0 20px rgba(255,229,0,0.5);
+    box-shadow: 0 0 20px rgba(255,229,0,0.2);
+  }
+
+  .results-btns { display: flex; gap: 1rem; }
+
+  .btn-play-again {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 0.15em;
+    color: var(--dark);
+    background: var(--neon-green);
+    border: none;
+    padding: 0.9rem 2.5rem;
+    cursor: pointer;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+    transition: all 0.15s;
+  }
+
+  .btn-play-again:hover { background: #fff; box-shadow: 0 0 40px rgba(0,255,135,0.6); }
+
+  .btn-home-r {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 0.15em;
+    color: var(--text-dim);
+    background: transparent;
+    border: 1px solid var(--gray);
+    padding: 0.9rem 2rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-home-r:hover { border-color: var(--text-dim); color: var(--text); }
+
+  .confetti-line {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--neon-green), var(--neon-pink), var(--neon-yellow), var(--neon-blue), var(--neon-green));
+    background-size: 200%;
+    animation: slide-gradient 2s linear infinite;
+  }
+
+  @keyframes slide-gradient { from { background-position: 0%; } to { background-position: 200%; } }
+
+  @media (max-width: 600px) {
+    .player-inner { flex-direction: column; align-items: flex-start; }
+    .vinyl { width: 80px; height: 80px; }
+    .home-stats { gap: 1rem; }
+    .stat-value { font-size: 1.8rem; }
+    .results-breakdown { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ======================== HOME SCREEN ======================== -->
+<div id="home" class="screen active">
+  <div class="grid-bg"></div>
+
+  <div class="ball-container">
+    <div class="orbit-ring"><div class="orbit-dot"></div></div>
+    <div class="ball">
+      <div class="ball-note">♪</div>
+    </div>
+  </div>
+
+  <div class="home-logo">
+    <div class="logo-main">MUSIC<span>BALL</span><br>KNOWLEDGE QUIZ</div>
+    <div class="logo-sub">Hear it. Name it. Own it.</div>
+  </div>
+
+  <div class="home-stats">
+    <div class="stat-box">
+      <div class="stat-label">All-time points</div>
+      <div class="stat-value" id="home-alltime">0</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Games played</div>
+      <div class="stat-value" id="home-games">0</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Best score</div>
+      <div class="stat-value" id="home-best">0</div>
+    </div>
+  </div>
+
+  <button class="btn-start" onclick="startGame()">▶ START QUIZ</button>
+
+  <div class="home-hint blinking">// Press start to test your ear //</div>
+</div>
+
+<!-- ======================== GAME SCREEN ======================== -->
+<div id="game" class="screen">
+  <div class="game-header">
+    <div class="game-logo-small">MUSIC<span>BALL</span></div>
+    <div class="header-stats">
+      <div class="mini-stat">
+        <div class="label">Round pts</div>
+        <div class="val" id="round-score">0</div>
+      </div>
+      <div class="mini-stat">
+        <div class="label">Total pts</div>
+        <div class="val green" id="total-score-game">0</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="round-bar">
+    <div class="round-tag" id="round-tag">ROUND 1</div>
+    <div class="progress-track">
+      <div class="progress-fill" id="round-progress" style="width: 10%;"></div>
+    </div>
+    <div class="round-fraction" id="round-fraction">1 / 10</div>
+  </div>
+
+  <div class="player-section">
+    <div class="player-inner">
+      <div class="vinyl" id="vinyl"></div>
+      <div class="waveform-container">
+        <div class="waveform" id="waveform">
+          <!-- bars generated by JS -->
+        </div>
+        <div class="time-row">
+          <span class="time-elapsed" id="time-elapsed">0:00</span>
+          <div class="time-bar-wrap">
+            <div class="time-bar-fill" id="time-bar" style="width: 0%;"></div>
+          </div>
+          <span class="time-total" id="time-total">0:30</span>
+        </div>
+        <div class="player-controls">
+          <button class="ctrl-btn active-ctrl" id="play-btn" onclick="togglePlay()">▶ PLAY</button>
+          <button class="ctrl-btn" onclick="rewindSong()">↺ RESTART</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="timer-section">
+    <div>
+      <div class="timer-label">Time left</div>
+      <div class="timer-countdown" id="timer-display">30</div>
+    </div>
+    <div class="timer-track">
+      <div class="timer-fill" id="timer-fill" style="width: 100%;"></div>
+    </div>
+    <div class="multiplier-badge" id="multiplier">✕ 3.0x</div>
+  </div>
+
+  <div class="answer-section">
+    <div class="answer-label">What's this song? (Title is enough — or go for artist too)</div>
+    <div class="answer-input-row">
+      <input type="text" class="answer-input" id="answer-input" placeholder="e.g.  Bohemian Rhapsody" autocomplete="off" onkeydown="handleAnswerKey(event)" />
+      <button class="btn-submit" onclick="submitAnswer()">GUESS →</button>
+    </div>
+    <div class="skip-row">
+      <button class="btn-skip" onclick="skipSong()">↠ SKIP SONG</button>
+      <div class="hint-text" id="hint-text">Points decrease as time runs out</div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================== RESULTS SCREEN ======================== -->
+<div id="results" class="screen">
+  <div class="confetti-line"></div>
+  <div class="results-title">QUIZ COMPLETE</div>
+  <div class="results-score" id="final-score">0</div>
+  <div class="results-rank" id="final-rank-label">YOUR RANK</div>
+  <div class="rank-badge" id="final-rank">—</div>
+  <div class="results-breakdown">
+    <div class="breakdown-box">
+      <div class="label">Correct</div>
+      <div class="val" id="res-correct">0</div>
+    </div>
+    <div class="breakdown-box">
+      <div class="label">Skipped</div>
+      <div class="val" id="res-skipped">0</div>
+    </div>
+    <div class="breakdown-box">
+      <div class="label">Accuracy</div>
+      <div class="val" id="res-accuracy">0%</div>
+    </div>
+  </div>
+  <div class="results-btns">
+    <button class="btn-play-again" onclick="startGame()">▶ PLAY AGAIN</button>
+    <button class="btn-home-r" onclick="goHome()">⌂ HOME</button>
+  </div>
+</div>
+
+<!-- FEEDBACK OVERLAY -->
+<div class="feedback-overlay" id="feedback">
+  <div class="feedback-icon" id="fb-icon">✓</div>
+  <div class="feedback-title" id="fb-title">CORRECT!</div>
+  <div class="feedback-song">
+    The song was:
+    <strong id="fb-song">—</strong>
+  </div>
+  <div class="feedback-points" id="fb-points">+0 PTS</div>
+  <button class="btn-next" onclick="nextRound()">NEXT SONG →</button>
+</div>
+
+<script>
+// ======================== DATA ========================
+const SONGS = [
+  { title: "Bohemian Rhapsody", artist: "Queen", duration: 30 },
+  { title: "Billie Jean", artist: "Michael Jackson", duration: 30 },
+  { title: "Hotel California", artist: "Eagles", duration: 30 },
+  { title: "Smells Like Teen Spirit", artist: "Nirvana", duration: 30 },
+  { title: "Purple Rain", artist: "Prince", duration: 30 },
+  { title: "Stairway to Heaven", artist: "Led Zeppelin", duration: 30 },
+  { title: "Like a Rolling Stone", artist: "Bob Dylan", duration: 30 },
+  { title: "Superstition", artist: "Stevie Wonder", duration: 30 },
+  { title: "God Only Knows", artist: "The Beach Boys", duration: 30 },
+  { title: "Johnny B. Goode", artist: "Chuck Berry", duration: 30 },
+  { title: "Waterloo Sunset", artist: "The Kinks", duration: 30 },
+  { title: "What's Going On", artist: "Marvin Gaye", duration: 30 },
+  { title: "Roxanne", artist: "The Police", duration: 30 },
+  { title: "Lose Yourself", artist: "Eminem", duration: 30 },
+  { title: "Dreams", artist: "Fleetwood Mac", duration: 30 },
+];
+
+const TOTAL_ROUNDS = 10;
+const SONG_DURATION = 30;
+
+// ======================== STATE ========================
+let state = {
+  screen: 'home',
+  round: 0,
+  songs: [],
+  currentSong: null,
+  timeLeft: SONG_DURATION,
+  elapsed: 0,
+  isPlaying: false,
+  roundScore: 0,
+  sessionScore: 0,
+  correct: 0,
+  skipped: 0,
+  timerId: null,
+  waveId: null,
+  allTimePoints: 0,
+  gamesPlayed: 0,
+  bestScore: 0,
+};
+
+// ======================== PERSISTENCE ========================
+function loadStorage() {
+  try {
+    state.allTimePoints = parseInt(localStorage.getItem('mbq_alltime') || '0');
+    state.gamesPlayed = parseInt(localStorage.getItem('mbq_games') || '0');
+    state.bestScore = parseInt(localStorage.getItem('mbq_best') || '0');
+  } catch(e) {}
+}
+
+function saveStorage() {
+  try {
+    localStorage.setItem('mbq_alltime', state.allTimePoints);
+    localStorage.setItem('mbq_games', state.gamesPlayed);
+    localStorage.setItem('mbq_best', state.bestScore);
+  } catch(e) {}
+}
+
+// ======================== NAVIGATION ========================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  state.screen = id;
+}
+
+function goHome() {
+  clearTimers();
+  updateHomeStats();
+  showScreen('home');
+}
+
+function updateHomeStats() {
+  document.getElementById('home-alltime').textContent = state.allTimePoints.toLocaleString();
+  document.getElementById('home-games').textContent = state.gamesPlayed;
+  document.getElementById('home-best').textContent = state.bestScore.toLocaleString();
+}
+
+// ======================== GAME START ========================
+function startGame() {
+  clearTimers();
+  hideFeedback();
+
+  state.songs = shuffle([...SONGS]).slice(0, TOTAL_ROUNDS);
+  state.round = 0;
+  state.sessionScore = 0;
+  state.roundScore = 0;
+  state.correct = 0;
+  state.skipped = 0;
+  state.isPlaying = false;
+
+  buildWaveform();
+  showScreen('game');
+  loadRound();
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// ======================== ROUND LOADING ========================
+function loadRound() {
+  state.currentSong = state.songs[state.round];
+  state.timeLeft = SONG_DURATION;
+  state.elapsed = 0;
+  state.isPlaying = false;
+  state.roundScore = 0;
+
+  document.getElementById('answer-input').value = '';
+  document.getElementById('answer-input').disabled = false;
+  document.getElementById('round-tag').textContent = `ROUND ${state.round + 1}`;
+  document.getElementById('round-fraction').textContent = `${state.round + 1} / ${TOTAL_ROUNDS}`;
+  document.getElementById('round-progress').style.width = `${((state.round) / TOTAL_ROUNDS) * 100}%`;
+  document.getElementById('time-total').textContent = formatTime(SONG_DURATION);
+  document.getElementById('time-elapsed').textContent = '0:00';
+  document.getElementById('time-bar').style.width = '0%';
+  document.getElementById('timer-display').textContent = SONG_DURATION;
+  document.getElementById('timer-fill').style.width = '100%';
+  document.getElementById('timer-display').classList.remove('danger');
+  document.getElementById('timer-fill').classList.remove('danger');
+  document.getElementById('hint-text').textContent = 'Points decrease as time runs out';
+
+  document.getElementById('vinyl').classList.remove('playing');
+  document.getElementById('play-btn').textContent = '▶ PLAY';
+
+  updateMultiplier();
+  updateScoreDisplay();
+  animateWaveformIdle();
+
+  // Auto-start playing after brief delay
+  setTimeout(() => { startPlay(); }, 600);
+}
+
+// ======================== PLAYBACK SIMULATION ========================
+function startPlay() {
+  if (state.isPlaying) return;
+  state.isPlaying = true;
+  document.getElementById('vinyl').classList.add('playing');
+  document.getElementById('play-btn').textContent = '⏸ PAUSE';
+  runTimer();
+}
+
+function pausePlay() {
+  state.isPlaying = false;
+  document.getElementById('vinyl').classList.remove('playing');
+  document.getElementById('play-btn').textContent = '▶ PLAY';
+  clearInterval(state.timerId);
+  clearInterval(state.waveId);
+  animateWaveformIdle();
+}
+
+function togglePlay() {
+  if (state.isPlaying) { pausePlay(); } else { startPlay(); }
+}
+
+function rewindSong() {
+  clearInterval(state.timerId);
+  clearInterval(state.waveId);
+  state.elapsed = 0;
+  state.timeLeft = SONG_DURATION;
+  state.isPlaying = false;
+  document.getElementById('vinyl').classList.remove('playing');
+  document.getElementById('play-btn').textContent = '▶ PLAY';
+  document.getElementById('time-elapsed').textContent = '0:00';
+  document.getElementById('time-bar').style.width = '0%';
+  animateWaveformIdle();
+  setTimeout(() => startPlay(), 200);
+}
+
+function runTimer() {
+  clearInterval(state.timerId);
+  clearInterval(state.waveId);
+
+  animateWaveformActive();
+
+  state.timerId = setInterval(() => {
+    if (!state.isPlaying) return;
+    state.elapsed++;
+    state.timeLeft--;
+
+    const pct = (state.elapsed / SONG_DURATION) * 100;
+    document.getElementById('time-bar').style.width = `${Math.min(pct, 100)}%`;
+    document.getElementById('time-elapsed').textContent = formatTime(state.elapsed);
+
+    const timerPct = (state.timeLeft / SONG_DURATION) * 100;
+    document.getElementById('timer-fill').style.width = `${Math.max(timerPct, 0)}%`;
+    document.getElementById('timer-display').textContent = Math.max(state.timeLeft, 0);
+
+    updateMultiplier();
+
+    if (state.timeLeft <= 10) {
+      document.getElementById('timer-display').classList.add('danger');
+      document.getElementById('timer-fill').classList.add('danger');
+    }
+
+    if (state.timeLeft <= 0 || state.elapsed >= SONG_DURATION) {
+      clearInterval(state.timerId);
+      clearInterval(state.waveId);
+      state.isPlaying = false;
+      document.getElementById('vinyl').classList.remove('playing');
+      timeUp();
+    }
+  }, 1000);
+}
+
+function timeUp() {
+  pausePlay();
+  showFeedback(false, 0);
+}
+
+// ======================== WAVEFORM ========================
+function buildWaveform() {
+  const wf = document.getElementById('waveform');
+  wf.innerHTML = '';
+  for (let i = 0; i < 40; i++) {
+    const bar = document.createElement('div');
+    bar.className = 'waveform-bar';
+    bar.style.height = `${15 + Math.random() * 45}px`;
+    wf.appendChild(bar);
+  }
+}
+
+function animateWaveformActive() {
+  clearInterval(state.waveId);
+  const bars = document.querySelectorAll('.waveform-bar');
+  let pos = 0;
+  state.waveId = setInterval(() => {
+    bars.forEach((b, i) => {
+      b.classList.toggle('active', i === pos % bars.length);
+      if (i === pos % bars.length) {
+        b.style.height = `${20 + Math.random() * 40}px`;
+      }
+    });
+    pos++;
+  }, 80);
+}
+
+function animateWaveformIdle() {
+  clearInterval(state.waveId);
+  document.querySelectorAll('.waveform-bar').forEach(b => {
+    b.classList.remove('active');
+    b.style.height = `${15 + Math.random() * 20}px`;
+  });
+}
+
+// ======================== ANSWER ========================
+function handleAnswerKey(e) {
+  if (e.key === 'Enter') submitAnswer();
+}
+
+function submitAnswer() {
+  const input = document.getElementById('answer-input').value.trim();
+  if (!input) return;
+
+  const song = state.currentSong;
+  const correct = checkAnswer(input, song);
+
+  clearInterval(state.timerId);
+  clearInterval(state.waveId);
+  state.isPlaying = false;
+  document.getElementById('vinyl').classList.remove('playing');
+
+  let pts = 0;
+  if (correct) {
+    pts = calcPoints();
+    state.correct++;
+  }
+  state.sessionScore += pts;
+  updateScoreDisplay();
+  showFeedback(correct, pts);
+}
+
+function checkAnswer(input, song) {
+  const clean = s => s.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim();
+  const inp = clean(input);
+  const title = clean(song.title);
+  const artist = clean(song.artist);
+  // Correct if title is contained in answer or answer in title (fuzzy)
+  return inp === title || inp === artist || inp.includes(title) || title.includes(inp);
+}
+
+function calcPoints() {
+  const ratio = state.timeLeft / SONG_DURATION;
+  const base = 100;
+  const speed_bonus = Math.floor(ratio * 200);
+  return base + speed_bonus;
+}
+
+function updateMultiplier() {
+  const ratio = state.timeLeft / SONG_DURATION;
+  const mult = (1 + ratio * 2).toFixed(1);
+  document.getElementById('multiplier').textContent = `✕ ${mult}x`;
+}
+
+function skipSong() {
+  state.skipped++;
+  clearInterval(state.timerId);
+  clearInterval(state.waveId);
+  state.isPlaying = false;
+  document.getElementById('vinyl').classList.remove('playing');
+  showFeedback(false, 0);
+}
+
+// ======================== FEEDBACK ========================
+function showFeedback(correct, pts) {
+  document.getElementById('fb-icon').textContent = correct ? '✓' : '✗';
+  document.getElementById('fb-title').textContent = correct ? 'CORRECT!' : 'NICE TRY!';
+  document.getElementById('fb-title').className = `feedback-title ${correct ? 'correct' : 'wrong'}`;
+  document.getElementById('fb-song').textContent = `"${state.currentSong.title}" — ${state.currentSong.artist}`;
+  document.getElementById('fb-points').textContent = correct ? `+${pts} PTS` : '+0 PTS';
+  document.getElementById('feedback').classList.add('show');
+}
+
+function hideFeedback() {
+  document.getElementById('feedback').classList.remove('show');
+}
+
+function nextRound() {
+  hideFeedback();
+  state.round++;
+  if (state.round >= TOTAL_ROUNDS) {
+    endGame();
+  } else {
+    loadRound();
+  }
+}
+
+// ======================== SCORE DISPLAY ========================
+function updateScoreDisplay() {
+  document.getElementById('round-score').textContent = state.roundScore;
+  document.getElementById('total-score-game').textContent = state.sessionScore.toLocaleString();
+}
+
+// ======================== END GAME ========================
+function endGame() {
+  state.gamesPlayed++;
+  state.allTimePoints += state.sessionScore;
+  if (state.sessionScore > state.bestScore) state.bestScore = state.sessionScore;
+  saveStorage();
+
+  document.getElementById('final-score').textContent = state.sessionScore.toLocaleString();
+  document.getElementById('res-correct').textContent = state.correct;
+  document.getElementById('res-skipped').textContent = state.skipped;
+  const acc = Math.round((state.correct / TOTAL_ROUNDS) * 100);
+  document.getElementById('res-accuracy').textContent = `${acc}%`;
+
+  const rank = getRank(state.sessionScore);
+  document.getElementById('final-rank').textContent = rank;
+
+  updateHomeStats();
+  showScreen('results');
+}
+
+function getRank(score) {
+  if (score >= 2500) return 'GOLD RECORD';
+  if (score >= 1800) return 'PLATINUM EAR';
+  if (score >= 1200) return 'CHART TOPPER';
+  if (score >= 700)  return 'HEADBANGER';
+  if (score >= 300)  return 'TUNE ROOKIE';
+  return 'TONE DEAF';
+}
+
+// ======================== UTILS ========================
+function formatTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return `${m}:${sec.toString().padStart(2, '0')}`;
+}
+
+function clearTimers() {
+  clearInterval(state.timerId);
+  clearInterval(state.waveId);
+}
+
+// ======================== INIT ========================
+loadStorage();
+updateHomeStats();
+</script>
+</body>
+</html>
